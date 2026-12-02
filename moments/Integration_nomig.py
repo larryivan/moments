@@ -797,6 +797,7 @@ def integrate_neutral(
             for i in range(len(n)):
                 ts.factor(A[i], Di[i], C[i])
             if len(n) > 1:
+                # Called for two populations. Three or more use integrate_nomig.
                 # Q = I + (dt/2) * D / (4N). D is tridiagonal.
                 Q = [_DriftQ(vd[i], 0.5 * dt / (4.0 * Neff[i])) for i in range(len(n))]
 
