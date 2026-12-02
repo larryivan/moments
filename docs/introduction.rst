@@ -72,6 +72,9 @@ Change log
   no longer builds dense (n + 1) x (n + 1) matrices, so its memory use and
   time per step grow linearly with the sample size. The unused
   ``LinearSystem_1D.calcD_dense`` is removed (#111) (@larryivan)
+- Neutral integration of two or more populations without migration applies
+  the same half-step with the tridiagonal drift matrix, instead of a dense
+  ``Q`` on each axis (#111) (@larryivan)
 - Godambe derivatives use second-order one-sided differences for parameters at
   zero, which slightly changes uncertainties and LRT adjustments at boundaries
 - New ``moments.Demes.LRT`` module: likelihood ratio test adjustments for nested

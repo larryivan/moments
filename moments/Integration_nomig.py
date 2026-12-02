@@ -399,6 +399,20 @@ def _update_step2_neutral(sfs, A, Di, C):
     return sfs
 
 
+class _DriftQ(object):
+    """Q = I + scale * D for a tridiagonal drift matrix D.
+
+    dot follows the leading axis, which is how the multi-pop update applies Q.
+    """
+
+    def __init__(self, drift, scale):
+        self.drift = drift
+        self.scale = scale
+
+    def dot(self, values):
+        return values + self.scale * self.drift.dot(values)
+
+
 def integrate_nomig(
     sfs0,
     Npop,
@@ -783,10 +797,8 @@ def integrate_neutral(
             for i in range(len(n)):
                 ts.factor(A[i], Di[i], C[i])
             if len(n) > 1:
-                Q = [
-                    np.eye(dims[i]) + 0.5 * dt * (1.0 / 4 / Neff[i] * vd[i].toarray())
-                    for i in range(len(n))
-                ]
+                # Q = I + (dt/2) * D / (4N). D is tridiagonal.
+                Q = [_DriftQ(vd[i], 0.5 * dt / (4.0 * Neff[i])) for i in range(len(n))]
 
         # drift, selection and migration (depends on the dimension)
         if len(n) == 1:

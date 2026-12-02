@@ -98,6 +98,65 @@ class IntegrationValidityTestCase(unittest.TestCase):
             np.allclose(marginal.data[1:-1], fs1.data[1:-1], rtol=1e-12, atol=0)
         )
 
+    def test_multipop_neutral_matches_1d_marginal(self):
+        # No migration and no selection. Drift on another population has
+        # column sums of zero, so the polymorphic marginal matches a
+        # one-population integration with the same size and time steps.
+        # Two populations go through Spectrum.integrate; three populations
+        # call integrate_neutral directly, which is the same Q update.
+        n = 20
+        nu = 1.7
+        t = 0.05
+        fs2 = moments.Demographics2D.snm([n, n])
+        fs1 = fs2.marginalize([1])
+        fs1.integrate([nu], t)
+        fs2.integrate([nu, nu], t)
+        marginal = fs2.marginalize([1])
+        self.assertTrue(
+            np.allclose(marginal.data[1:-1], fs1.data[1:-1], rtol=1e-12, atol=0)
+        )
+
+        fs3 = np.zeros((n + 1, n + 1, n + 1))
+        fs3[:, :, 0] = np.array(moments.Demographics2D.snm([n, n]).data)
+        one = moments.Integration_nomig.integrate_neutral(
+            fs3.sum(axis=2).sum(axis=1), [nu], t
+        )
+        three = moments.Integration_nomig.integrate_neutral(fs3, [nu, nu, nu], t)
+        marginal3 = np.array(three.data).sum(axis=2).sum(axis=1)
+        self.assertTrue(
+            np.allclose(marginal3[1:-1], np.array(one.data)[1:-1], rtol=1e-12, atol=0)
+        )
+
+    def test_drift_Q_matches_dense_matrix(self):
+        # Q = I + scale * D along the leading axis. Three or more
+        # populations apply that product to a rectangular block.
+        n = 20
+        drift = moments.LinearSystem_1D.calcD(n + 1)
+        scale = 1.0 / 8.0
+        dense = np.eye(n + 1) + scale * drift.toarray()
+        q = moments.Integration_nomig._DriftQ(drift, scale)
+        block = np.arange((n + 1) * 5, dtype=float).reshape(n + 1, 5)
+        diff = np.max(np.abs(q.dot(block) - dense.dot(block)))
+        self.assertLess(diff, 1e-12)
+        square = np.arange((n + 1) ** 2, dtype=float).reshape(n + 1, n + 1)
+        diff_t = np.max(np.abs(q.dot(square.T).T - dense.dot(square.T).T))
+        self.assertLess(diff_t, 1e-12)
+
+    def test_2d_neutral_integration_memory(self):
+        # Two dense Q matrices are each (n + 1) x (n + 1) float64 and
+        # stay allocated for every step. The spectrum is that size too,
+        # so the peak is several copies of it. 13 MiB is above those
+        # copies and below the dense-Q peak at this sample size.
+        n = 500
+        fs = moments.Demographics2D.snm([n, n])
+        tracemalloc.start()
+        try:
+            fs.integrate([2.0, 2.0], 0.02)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertLess(peak, 13 * 1024**2)
+
     def test_1d_neutral_large_sample_memory(self):
         # A single population is integrated without building any (n + 1) x
         # (n + 1) matrix, so memory grows linearly with the sample size (#111)
