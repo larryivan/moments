@@ -263,446 +263,74 @@ def _buildM(vm, dims, m):
 # updates for the time integration-
 # ----------------------------------
 # we solve a system like PX = QY
-# step 1 functions correspond to the QY computation
-# and step 2 to the resolution of PX = Y'
-
-
-# 2D
-# step 1
-def _ud1_2pop_1(sfs, Q, dims):
-    sfs = Q[0].dot(sfs.reshape(dims[0] * dims[1])).reshape(dims)
-    return sfs
-
-
-# step 2
-def _ud2_2pop_1(sfs, slv, dims):
-    sfs = (slv[0](sfs.reshape(dims[0] * dims[1]))).reshape(dims)
-    return sfs
-
-
-# for 3D, 4D and 5D cases, each couple of directions are coded separately to simplify the permutations...
-# ------------------------------
-# 3D
-
-
-# step 1
-def _ud1_3pop_1(sfs, Q, dims):
-    for i in range(int(dims[2])):
-        sfs[:, :, i] = (
-            Q[0].dot(sfs[:, :, i].reshape(dims[0] * dims[1])).reshape(dims[0], dims[1])
-        )
-    return sfs
-
-
-def _ud1_3pop_2(sfs, Q, dims):
-    for i in range(int(dims[1])):
-        sfs[:, i, :] = (
-            Q[1].dot(sfs[:, i, :].reshape(dims[0] * dims[2])).reshape(dims[0], dims[2])
-        )
-    return sfs
-
-
-def _ud1_3pop_3(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        sfs[i, :, :] = (
-            Q[2].dot(sfs[i, :, :].reshape(dims[1] * dims[2])).reshape(dims[1], dims[2])
-        )
-    return sfs
-
-
-# step 2
-def _ud2_3pop_1(sfs, slv, dims):
-    for i in range(int(dims[2])):
-        sfs[:, :, i] = slv[0](sfs[:, :, i].reshape(dims[0] * dims[1])).reshape(
-            dims[0], dims[1]
-        )
-    return sfs
-
-
-def _ud2_3pop_2(sfs, slv, dims):
-    for i in range(int(dims[1])):
-        sfs[:, i, :] = slv[1](sfs[:, i, :].reshape(dims[0] * dims[2])).reshape(
-            dims[0], dims[2]
-        )
-    return sfs
-
-
-def _ud2_3pop_3(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        sfs[i, :, :] = slv[2](sfs[i, :, :].reshape(dims[1] * dims[2])).reshape(
-            dims[1], dims[2]
-        )
-    return sfs
-
-
-# ------------------------------
-# 4D
-
-
-# step 1
-def _ud1_4pop_1(sfs, Q, dims):
-    for i in range(int(dims[2])):
-        for j in range(int(dims[3])):
-            sfs[:, :, i, j] = (
-                Q[0]
-                .dot(sfs[:, :, i, j].reshape(dims[0] * dims[1]))
-                .reshape(dims[0], dims[1])
-            )
-    return sfs
-
-
-def _ud1_4pop_2(sfs, Q, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[3])):
-            sfs[:, i, :, j] = (
-                Q[1]
-                .dot(sfs[:, i, :, j].reshape(dims[0] * dims[2]))
-                .reshape(dims[0], dims[2])
-            )
-    return sfs
-
-
-def _ud1_4pop_3(sfs, Q, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[2])):
-            sfs[:, i, j, :] = (
-                Q[2]
-                .dot(sfs[:, i, j, :].reshape(dims[0] * dims[3]))
-                .reshape(dims[0], dims[3])
-            )
-    return sfs
-
-
-def _ud1_4pop_4(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[3])):
-            sfs[i, :, :, j] = (
-                Q[3]
-                .dot(sfs[i, :, :, j].reshape(dims[1] * dims[2]))
-                .reshape(dims[1], dims[2])
-            )
-    return sfs
-
-
-def _ud1_4pop_5(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[2])):
-            sfs[i, :, j, :] = (
-                Q[4]
-                .dot(sfs[i, :, j, :].reshape(dims[1] * dims[3]))
-                .reshape(dims[1], dims[3])
-            )
-    return sfs
-
-
-def _ud1_4pop_6(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[1])):
-            sfs[i, j, :, :] = (
-                Q[5]
-                .dot(sfs[i, j, :, :].reshape(dims[2] * dims[3]))
-                .reshape(dims[2], dims[3])
-            )
-    return sfs
-
-
-# step 2
-
-
-def _ud2_4pop_1(sfs, slv, dims):
-    for i in range(int(dims[2])):
-        for j in range(int(dims[3])):
-            sfs[:, :, i, j] = slv[0](
-                sfs[:, :, i, j].reshape(dims[0] * dims[1])
-            ).reshape(dims[0], dims[1])
-    return sfs
-
-
-def _ud2_4pop_2(sfs, slv, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[3])):
-            sfs[:, i, :, j] = slv[1](
-                sfs[:, i, :, j].reshape(dims[0] * dims[2])
-            ).reshape(dims[0], dims[2])
-    return sfs
-
-
-def _ud2_4pop_3(sfs, slv, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[2])):
-            sfs[:, i, j, :] = slv[2](
-                sfs[:, i, j, :].reshape(dims[0] * dims[3])
-            ).reshape(dims[0], dims[3])
-    return sfs
-
-
-def _ud2_4pop_4(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[3])):
-            sfs[i, :, :, j] = slv[3](
-                sfs[i, :, :, j].reshape(dims[1] * dims[2])
-            ).reshape(dims[1], dims[2])
-    return sfs
-
-
-def _ud2_4pop_5(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[2])):
-            sfs[i, :, j, :] = slv[4](
-                sfs[i, :, j, :].reshape(dims[1] * dims[3])
-            ).reshape(dims[1], dims[3])
-    return sfs
-
-
-def _ud2_4pop_6(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[1])):
-            sfs[i, j, :, :] = slv[5](
-                sfs[i, j, :, :].reshape(dims[2] * dims[3])
-            ).reshape(dims[2], dims[3])
-    return sfs
-
-
-# ------------------------------
-# 5D
-
-
-# step 1
-def _ud1_5pop_1(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[1])):
-            for k in range(int(dims[2])):
-                sfs[i, j, k, :, :] = (
-                    Q[9]
-                    .dot(sfs[i, j, k, :, :].reshape(dims[3] * dims[4]))
-                    .reshape(dims[3], dims[4])
-                )
-    return sfs
-
-
-def _ud1_5pop_2(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[1])):
-            for k in range(int(dims[3])):
-                sfs[i, j, :, k, :] = (
-                    Q[8]
-                    .dot(sfs[i, j, :, k, :].reshape(dims[2] * dims[4]))
-                    .reshape(dims[2], dims[4])
-                )
-    return sfs
-
-
-def _ud1_5pop_3(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[1])):
-            for k in range(int(dims[4])):
-                sfs[i, j, :, :, k] = (
-                    Q[7]
-                    .dot(sfs[i, j, :, :, k].reshape(dims[2] * dims[3]))
-                    .reshape(dims[2], dims[3])
-                )
-    return sfs
-
-
-def _ud1_5pop_4(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[2])):
-            for k in range(int(dims[3])):
-                sfs[i, :, j, k, :] = (
-                    Q[6]
-                    .dot(sfs[i, :, j, k, :].reshape(dims[1] * dims[4]))
-                    .reshape(dims[1], dims[4])
-                )
-    return sfs
-
-
-def _ud1_5pop_5(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[2])):
-            for k in range(int(dims[4])):
-                sfs[i, :, j, :, k] = (
-                    Q[5]
-                    .dot(sfs[i, :, j, :, k].reshape(dims[1] * dims[3]))
-                    .reshape(dims[1], dims[3])
-                )
-    return sfs
-
-
-def _ud1_5pop_6(sfs, Q, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[3])):
-            for k in range(int(dims[4])):
-                sfs[i, :, :, j, k] = (
-                    Q[4]
-                    .dot(sfs[i, :, :, j, k].reshape(dims[1] * dims[2]))
-                    .reshape(dims[1], dims[2])
-                )
-    return sfs
-
-
-def _ud1_5pop_7(sfs, Q, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[2])):
-            for k in range(int(dims[3])):
-                sfs[:, i, j, k, :] = (
-                    Q[3]
-                    .dot(sfs[:, i, j, k, :].reshape(dims[0] * dims[4]))
-                    .reshape(dims[0], dims[4])
-                )
-    return sfs
-
-
-def _ud1_5pop_8(sfs, Q, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[2])):
-            for k in range(int(dims[4])):
-                sfs[:, i, j, :, k] = (
-                    Q[2]
-                    .dot(sfs[:, i, j, :, k].reshape(dims[0] * dims[3]))
-                    .reshape(dims[0], dims[3])
-                )
-    return sfs
-
-
-def _ud1_5pop_9(sfs, Q, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[3])):
-            for k in range(int(dims[4])):
-                sfs[:, i, :, j, k] = (
-                    Q[1]
-                    .dot(sfs[:, i, :, j, k].reshape(dims[0] * dims[2]))
-                    .reshape(dims[0], dims[2])
-                )
-    return sfs
-
-
-def _ud1_5pop_10(sfs, Q, dims):
-    for i in range(int(dims[2])):
-        for j in range(int(dims[3])):
-            for k in range(int(dims[4])):
-                sfs[:, :, i, j, k] = (
-                    Q[0]
-                    .dot(sfs[:, :, i, j, k].reshape(dims[0] * dims[1]))
-                    .reshape(dims[0], dims[1])
-                )
-    return sfs
-
-
-# step 2
-def _ud2_5pop_1(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[1])):
-            for k in range(int(dims[2])):
-                sfs[i, j, k, :, :] = slv[9](
-                    sfs[i, j, k, :, :].reshape(dims[3] * dims[4])
-                ).reshape(dims[3], dims[4])
-    return sfs
-
-
-def _ud2_5pop_2(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[1])):
-            for k in range(int(dims[3])):
-                sfs[i, j, :, k, :] = slv[8](
-                    sfs[i, j, :, k, :].reshape(dims[2] * dims[4])
-                ).reshape(dims[2], dims[4])
-    return sfs
-
-
-def _ud2_5pop_3(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[1])):
-            for k in range(int(dims[4])):
-                sfs[i, j, :, :, k] = slv[7](
-                    sfs[i, j, :, :, k].reshape(dims[2] * dims[3])
-                ).reshape(dims[2], dims[3])
-    return sfs
-
-
-def _ud2_5pop_4(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[2])):
-            for k in range(int(dims[3])):
-                sfs[i, :, j, k, :] = slv[6](
-                    sfs[i, :, j, k, :].reshape(dims[1] * dims[4])
-                ).reshape(dims[1], dims[4])
-    return sfs
-
-
-def _ud2_5pop_5(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[2])):
-            for k in range(int(dims[4])):
-                sfs[i, :, j, :, k] = slv[5](
-                    sfs[i, :, j, :, k].reshape(dims[1] * dims[3])
-                ).reshape(dims[1], dims[3])
-    return sfs
-
-
-def _ud2_5pop_6(sfs, slv, dims):
-    for i in range(int(dims[0])):
-        for j in range(int(dims[3])):
-            for k in range(int(dims[4])):
-                sfs[i, :, :, j, k] = slv[4](
-                    sfs[i, :, :, j, k].reshape(dims[1] * dims[2])
-                ).reshape(dims[1], dims[2])
-    return sfs
-
-
-def _ud2_5pop_7(sfs, slv, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[2])):
-            for k in range(int(dims[3])):
-                sfs[:, i, j, k, :] = slv[3](
-                    sfs[:, i, j, k, :].reshape(dims[0] * dims[4])
-                ).reshape(dims[0], dims[4])
-    return sfs
-
-
-def _ud2_5pop_8(sfs, slv, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[2])):
-            for k in range(int(dims[4])):
-                sfs[:, i, j, :, k] = slv[2](
-                    sfs[:, i, j, :, k].reshape(dims[0] * dims[3])
-                ).reshape(dims[0], dims[3])
-    return sfs
-
-
-def _ud2_5pop_9(sfs, slv, dims):
-    for i in range(int(dims[1])):
-        for j in range(int(dims[3])):
-            for k in range(int(dims[4])):
-                sfs[:, i, :, j, k] = slv[1](
-                    sfs[:, i, :, j, k].reshape(dims[0] * dims[2])
-                ).reshape(dims[0], dims[2])
-    return sfs
-
-
-def _ud2_5pop_10(sfs, slv, dims):
-    for i in range(int(dims[2])):
-        for j in range(int(dims[3])):
-            for k in range(int(dims[4])):
-                sfs[:, :, i, j, k] = slv[0](
-                    sfs[:, :, i, j, k].reshape(dims[0] * dims[1])
-                ).reshape(dims[0], dims[1])
-    return sfs
-
-
-# update nD with permutations
-def _update_step1(sfs, Q, dims, order):
+# step 1 is the QY product and step 2 solves PX = Y'
+# One, two, and three or more populations share this. The active axes are
+# the rows of one sparse product or one factored solve, and every other
+# index is a column.
+
+
+def _pair_axes(n):
+    """Population pairs in splitting order, with the matrix on each pair.
+
+    Pairs are (i, j) with i < j, which is the matrix order, except for five
+    populations. Those apply the pairs from the last back to the first.
+    """
+    pairs = []
+    k = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            pairs.append((i, j, k))
+            k += 1
+    if n == 5:
+        pairs.reverse()
+    return pairs
+
+
+def _apply(sfs, op, axes, solve):
+    """One sparse product, or one factored solve, along ``axes``.
+
+    A single population is one vector. Two or more populations pack the
+    active pair into the rows and the remaining indexes into the columns,
+    so every fiber of that pair is one call.
+    """
+    run = op if solve else op.dot
+    if len(axes) == 1:
+        out = run(np.ascontiguousarray(sfs).reshape(-1))
+        return out.reshape(sfs.shape)
+    a, b = axes
+    if a == 0 and b == 1 and sfs.flags.c_contiguous:
+        packed = sfs
+        moved = False
+    else:
+        packed = np.ascontiguousarray(np.moveaxis(sfs, (a, b), (0, 1)))
+        moved = True
+    da, db = packed.shape[:2]
+    rest = packed.size // (da * db)
+    if rest == 1:
+        out = run(packed.reshape(-1))
+    else:
+        out = run(packed.reshape(da * db, rest))
+    back = np.ascontiguousarray(out).reshape(packed.shape)
+    if not moved:
+        return back
+    return np.ascontiguousarray(np.moveaxis(back, (0, 1), (a, b)))
+
+
+def _update_step1(sfs, Q, dims, order, pairs):
     assert len(sfs.shape) == len(dims)
-    assert len(Q) == len(dims) * (len(dims) - 1) / 2
+    assert len(Q) == len(pairs)
     for i in order:
-        sfs = eval("_ud1_" + str(len(dims)) + "pop_" + str(i + 1) + "(sfs, Q, dims)")
+        a, b, q = pairs[i]
+        sfs = _apply(sfs, Q[q], (a, b), solve=False)
     return sfs
 
 
-def _update_step2(sfs, slv, dims, order):
+def _update_step2(sfs, slv, dims, order, pairs):
     assert len(sfs.shape) == len(dims)
-    assert len(slv) == len(dims) * (len(dims) - 1) / 2
+    assert len(slv) == len(pairs)
     for i in order:
-        sfs = eval("_ud2_" + str(len(dims)) + "pop_" + str(i + 1) + "(sfs, slv, dims)")
+        a, b, q = pairs[i]
+        sfs = _apply(sfs, slv[q], (a, b), solve=True)
     return sfs
 
 
@@ -1046,6 +674,7 @@ def integrate_nD(
 
     # indexes for the permutation trick
     order = list(range(nbp))
+    pairs = _pair_axes(len(n))
 
     # time step splitting
     split_dt = 1.0
@@ -1153,26 +782,26 @@ def integrate_nD(
 
         # drift, selection and migration (depends on the dimension)
         if len(n) == 1:
-            sfs = Q[0].dot(sfs)
+            sfs = _apply(sfs, Q[0], (0,), solve=False)
             if finite_genome == False:
-                sfs = slv[0](sfs + dt * B)
+                sfs = _apply(sfs + dt * B, slv[0], (0,), solve=True)
             else:
-                sfs = slv[0](sfs + (dt * B).dot(sfs))
+                sfs = _apply(sfs + (dt * B).dot(sfs), slv[0], (0,), solve=True)
         elif len(n) > 1:
             if finite_genome == False:
                 for i in range(int(split_dt)):
-                    sfs = _update_step1(sfs, Q, dims, order)
+                    sfs = _update_step1(sfs, Q, dims, order, pairs)
                     sfs += dt / split_dt * B
-                    sfs = _update_step2(sfs, slv, dims, order)
+                    sfs = _update_step2(sfs, slv, dims, order, pairs)
                     order = _permute(order)
             else:
                 for i in range(int(split_dt)):
-                    sfs = _update_step1(sfs, Q, dims, order)
+                    sfs = _update_step1(sfs, Q, dims, order, pairs)
                     for j in range(len(n)):
                         sfs = sfs + (dt / split_dt * B[j]).dot(sfs.flatten()).reshape(
                             n + 1
                         )
-                    sfs = _update_step2(sfs, slv, dims, order)
+                    sfs = _update_step2(sfs, slv, dims, order, pairs)
                     order = _permute(order)
 
         if (sfs < 0).any() and adapt_dt:
